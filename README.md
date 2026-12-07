@@ -42,7 +42,6 @@ Este projeto resolve essa lacuna através de um *data warehouse* dimensional, mo
 
 ## Arquitetura da Solução
 
-```mermaid
 flowchart LR
     A[Gerador Sintético Python<br/>50k Clientes · 3M+ Transações AOA] --> B[(data/raw/*.csv)]
     B --> C[load_to_duckdb.py<br/>Camada Raw]
@@ -52,6 +51,106 @@ flowchart LR
     F --> E
     E --> G[export_for_powerbi.py<br/>Parquet & CSV]
     G --> H[Power BI Dashboard<br/>3 Páginas Analíticas]
+
+### Stack Tecnológica e Justificação
+
+| Camada | Ferramenta | Justificação Técnica |
+| :--- | :--- | :--- |
+| **Geração & Scoring** | Python (`numpy`, `pandas`, `scikit-learn`) | Simulação estatística com correlações latentes de risco e modelação de PD/Scorecard reproduzível. |
+| **Armazenamento OLAP** | DuckDB | Motor colunar *in-process* de alta performance para agregações analíticas sobre 3M+ registos sem sobrecarga de infraestrutura. |
+| **Modelação & Qualidade** | dbt (`dbt-duckdb`) | Transformação modular em camadas (`staging` -> `marts`), documentação automática e **84 testes de integridade**. |
+| **Visualização Executiva** | Power BI | Modelagem em estrela nativa, medidas DAX de risco/exposição e narrativa visual orientada a decisão. |
+
+---
+
+## Modelo Dimensional (Star Schema)
+
+O projeto transforma os dados brutos num modelo estrela validado com testes `unique`, `not_null`, `relationships`, `accepted_values` e regras customizadas de negócio:
+
+* **Tabelas Fato:**
+  * `marts.fato_credito` (30.000 linhas): contratos de empréstimo, montante em AOA, DTI, dias de atraso, exposição, safra (*vintage*) e `flag_default`.
+  * `marts.fato_transacoes` (3.015.138 linhas): histórico transacional com canal, direção (débito/crédito), período do dia e valor assinado em AOA.
+  * `marts.score_credito` (30.000 linhas): `score_regras` (300–850), `pd_logistica`, `score_final_300_850` e `faixa_risco` (`Baixo`, `Médio`, `Alto`, `Muito Alto`).
+* **Dimensões e Agregados:**
+  * `marts.dim_cliente`, `marts.dim_conta`, `marts.dim_canal`, `marts.dim_data`, `marts.dim_faixa_renda` e `marts.agg_volume_canal_dia` (média móvel de 30 dias e *z-score* por canal).
+
+![Lineage Graph dbt](docs/screenshots/04_dbt_lineage.png)
+
+---
+
+## Conformidade e Privacidade de Dados (LGPD / GDPR)
+
+Para cumprir os requisitos não funcionais de proteção de dados sensíveis desde a ingestão:
+
+1. **Dados 100% sintéticos:** Nenhum dado bancário real ou pessoal identificável foi utilizado.
+2. **Pseudonimização por hash:** Os identificadores de cliente (`cliente_id`) são gerados como *hashes* determinísticos.
+3. **Mascaramento de documentos:** Números de Bilhete de Identidade (BI) e IBAN são armazenados exclusivamente em formato mascarado (ex.: `****1234`).
+
+---
+
+## Estrutura do Repositório
+
+    credit-risk-banking-analytics/
+    ├── README.md
+    ├── requirements.txt
+    ├── docs/
+    │   ├── data_dictionary.md
+    │   ├── business_rules.md
+    │   └── screenshots/
+    ├── src/
+    │   ├── generate_data.py
+    │   ├── load_to_duckdb.py
+    │   ├── credit_scoring.py
+    │   └── export_for_powerbi.py
+    ├── dbt_project/
+    │   ├── models/
+    │   │   ├── staging/
+    │   │   └── marts/
+    │   └── dbt_project.yml
+    ├── powerbi/
+    └── notebooks/
+
+---
+
+## Como Executar Localmente
+
+    # 1. Clonar o repositório e ativar o ambiente virtual
+    git clone [https://github.com/kloutruben/credit-risk-banking-analytics.git](https://github.com/kloutruben/credit-risk-banking-analytics.git)
+    cd credit-risk-banking-analytics
+    python3 -m venv .venv && source .venv/bin/activate
+    python -m pip install -r requirements.txt
+
+    # 2. Gerar os dados sintéticos (50k clientes e 3M+ transações) e carregar no DuckDB
+    python src/generate_data.py
+    python src/load_to_duckdb.py
+
+    # 3. Construir o modelo estrela e executar os 84 testes de qualidade no dbt
+    cd dbt_project && dbt build --profiles-dir . && cd ..
+
+    # 4. Calcular o Credit Scoring (300-850) e gravar marts.score_credito
+    python src/credit_scoring.py
+
+    # 5. Exportar os marts para Parquet e CSV para consumo no Power BI
+    python src/export_for_powerbi.py
+
+---
+
+## Decisões Técnicas, Limitações e Próximos Passos
+
+* **Nota metodológica sobre o Scoring:** O modelo logístico atual utiliza variáveis de carteira (incluindo `dias_atraso_atual`) para classificação comportamental de risco ativo. Para decisões puras de *originação* (pré-concessão), deve-se restringir o treino apenas a variáveis cadastrais e transacionais anteriores ao contrato para evitar *target leakage*.
+* **Simplificações do gerador:** Cada cliente possui no máximo um contrato ativo, e contratos recentes apresentam menor taxa observada de incumprimento por efeito de maturação de safra (*vintage*).
+* **Implementações Futuras:**
+  * Orquestração agendada do pipeline via **Apache Airflow**.
+  * Disponibilização do motor de *Credit Scoring* em tempo real via **API REST** (FastAPI).
+  * Deteção de fraude transacional em *streaming* com janelas deslizantes.
+
+---
+
+## Autor
+
+**Ruben Kuyota** — Analista de Dados & Engenharia Analítica (SQL · Python · dbt · Power BI)
+* GitHub: [https://github.com/kloutruben](https://github.com/kloutruben)
+* LinkedIn: [https://www.linkedin.com/](https://www.linkedin.com/in/rubenkuyota/)
 
 ### Stack Tecnológica e Justificação
 
