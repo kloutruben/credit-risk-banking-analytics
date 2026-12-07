@@ -251,4 +251,4 @@ Para cumprir os requisitos não funcionais de proteção de dados sensíveis des
 
 **Ruben Kuyota** — Analista de Dados & Engenharia Analítica (SQL · Python · dbt · Power BI)
 * GitHub: [https://github.com/kloutruben](https://github.com/kloutruben)
-* LinkedIn: [https://www.linkedin.com/](https://www.linkedin.com/)
+* LinkedIn: [https://www.linkedin.com/](https://www.linkedin.com/in/rubenkuyota/)
