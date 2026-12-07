@@ -41,7 +41,7 @@ Este projeto resolve essa lacuna através de um *data warehouse* dimensional, mo
 ---
 
 ## Arquitetura da Solução
-
+```mermaid
 flowchart LR
     A[Gerador Sintético Python<br/>50k Clientes · 3M+ Transações AOA] --> B[(data/raw/*.csv)]
     B --> C[load_to_duckdb.py<br/>Camada Raw]
@@ -51,6 +51,7 @@ flowchart LR
     F --> E
     E --> G[export_for_powerbi.py<br/>Parquet & CSV]
     G --> H[Power BI Dashboard<br/>3 Páginas Analíticas]
+```
 
 ### Stack Tecnológica e Justificação
 
