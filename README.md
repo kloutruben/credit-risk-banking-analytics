@@ -54,7 +54,7 @@ flowchart LR
     F --> E
     E --> G[export_for_powerbi.py<br/>Parquet & CSV]
     G --> H[Power BI Dashboard<br/>3 Páginas Analíticas]
-    ```
+```
 
 ### Stack Tecnológica e Justificação
 
