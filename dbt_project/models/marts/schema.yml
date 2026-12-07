@@ -1,0 +1,201 @@
+version: 2
+
+models:
+  - name: dim_cliente
+    description: Dimensão cliente (pseudonimizada). Inclui idade, faixa etária e faixa de renda.
+    columns:
+      - name: cliente_id
+        description: Chave do cliente (hash SHA-256 truncado; pseudónimo).
+        tests: [unique, not_null]
+      - name: documento_mascarado
+        description: BI mascarado (apenas os 4 últimos caracteres visíveis).
+      - name: faixa_renda_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_faixa_renda')
+                field: faixa_renda_id
+      - name: genero
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+
+  - name: dim_conta
+    description: Contas bancárias (IBAN mascarado).
+    columns:
+      - name: conta_id
+        tests: [unique, not_null]
+      - name: cliente_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_cliente')
+                field: cliente_id
+      - name: tipo_conta
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Conta à Ordem', 'Conta Poupança', 'Conta Salário']
+
+  - name: dim_canal
+    description: Canais de transacção (Multicaixa Express, TPA, USSD, ...).
+    columns:
+      - name: canal_id
+        tests: [unique, not_null]
+      - name: canal
+        tests: [unique, not_null]
+      - name: tipo_canal
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Físico', 'Digital']
+
+  - name: dim_data
+    description: Dimensão calendário com atributos de sazonalidade (fim do mês, Black Friday).
+    columns:
+      - name: data_id
+        description: Chave inteira no formato AAAAMMDD.
+        tests: [unique, not_null]
+      - name: data
+        tests: [unique, not_null]
+
+  - name: dim_faixa_renda
+    description: Faixas de renda mensal em AOA.
+    columns:
+      - name: faixa_renda_id
+        tests: [unique, not_null]
+
+  - name: fato_credito
+    description: >
+      Fato de crédito, 1 linha por contrato. Contém DTI, faixa de atraso,
+      flag de default/NPL (>= 90 dias) e exposição estimada.
+    columns:
+      - name: emprestimo_id
+        tests: [unique, not_null]
+      - name: cliente_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_cliente')
+                field: cliente_id
+      - name: conta_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_conta')
+                field: conta_id
+      - name: data_concessao_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data_id
+      - name: faixa_renda_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_faixa_renda')
+                field: faixa_renda_id
+      - name: produto
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Crédito Pessoal', 'Cartão de Crédito', 'Crédito Automóvel',
+                         'Crédito Habitação', 'Microcrédito']
+      - name: estado_contrato
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Ativo', 'Liquidado', 'Incumprimento']
+      - name: faixa_dti
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Até 30%', '30% a 50%', 'Acima de 50%']
+      - name: faixa_atraso
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Em dia', '1-29 dias', '30-59 dias', '60-89 dias', '90+ dias']
+      - name: flag_default
+        description: Verdadeiro se há prestação em aberto com 90 ou mais dias de atraso.
+        tests: [not_null]
+      - name: exposicao_aoa
+        description: Saldo devedor estimado (AOA). Zero se o contrato está liquidado.
+        tests: [not_null]
+
+  - name: fato_transacoes
+    description: Fato de transacções, 1 linha por movimento (milhões de registos).
+    columns:
+      - name: transacao_id
+        tests: [unique, not_null]
+      - name: conta_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_conta')
+                field: conta_id
+      - name: cliente_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_cliente')
+                field: cliente_id
+      - name: canal_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_canal')
+                field: canal_id
+      - name: data_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data_id
+      - name: tipo_transacao
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Levantamento', 'Compra', 'Transferência Enviada',
+                         'Transferência Recebida', 'Pagamento de Serviços', 'Depósito']
+      - name: direcao
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Débito', 'Crédito']
+      - name: periodo_dia
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Madrugada', 'Manhã', 'Tarde', 'Noite']
+
+  - name: agg_volume_canal_dia
+    description: >
+      Volume diário por canal com média móvel de 30 dias, z-score e flag de pico (z > 3).
+    columns:
+      - name: canal_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_canal')
+                field: canal_id
+      - name: data_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data_id
+      - name: flag_pico
+        tests: [not_null]

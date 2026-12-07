@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Dados brutos do core bancário (sintéticos), carregados por
+      src/load_to_duckdb.py. Camada "bronze": sem transformações.
+    schema: raw
+    tables:
+      - name: clientes
+        description: Dados cadastrais pseudonimizados (cliente_id é um hash; BI mascarado).
+        columns:
+          - name: cliente_id
+            tests: [unique, not_null]
+      - name: contas
+        description: Contas bancárias dos clientes (IBAN mascarado).
+        columns:
+          - name: conta_id
+            tests: [unique, not_null]
+          - name: cliente_id
+            tests: [not_null]
+      - name: emprestimos
+        description: Contratos de crédito (1 linha por contrato).
+        columns:
+          - name: emprestimo_id
+            tests: [unique, not_null]
+          - name: cliente_id
+            tests: [not_null]
+      - name: pagamentos_emprestimo
+        description: Prestações dos contratos, com data de pagamento e dias de atraso.
+        columns:
+          - name: pagamento_id
+            tests: [unique, not_null]
+          - name: emprestimo_id
+            tests: [not_null]
+      - name: transacoes
+        description: Movimentos das contas por canal.
+        columns:
+          - name: transacao_id
+            tests: [unique, not_null]
+          - name: conta_id
+            tests: [not_null]
+      - name: validacao_anomalias
+        description: >
+          Gabarito das anomalias injectadas no gerador. Serve apenas para validar
+          o detector de picos/anomalias; NÃO entra nos modelos analíticos.

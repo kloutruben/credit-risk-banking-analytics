@@ -1,0 +1,9 @@
+# Perfil local: corre-se sempre a partir de dbt_project/ com --profiles-dir .
+credit_risk:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/warehouse.duckdb
+      schema: main
+      threads: 4
