@@ -44,7 +44,8 @@ Este projeto resolve essa lacuna através de um *data warehouse* dimensional, mo
 
 ## Arquitetura da Solução
 
-    ```mermaid
+```mermaid
+flowchart LR
     A[Gerador Sintético Python<br/>50k Clientes · 3M+ Transações AOA] --> B[(data/raw/*.csv)]
     B --> C[load_to_duckdb.py<br/>Camada Raw]
     C --> D[dbt Core + dbt-duckdb<br/>Staging → Star Schema + 84 Testes]
