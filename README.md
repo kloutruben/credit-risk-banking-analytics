@@ -42,14 +42,16 @@ Este projeto resolve essa lacuna através de um *data warehouse* dimensional, mo
 
 ## Arquitetura da Solução
 
-    Gerador Sintético Python (50k clientes, 3M+ transações AOA)
-      -> data/raw/*.csv
-      -> src/load_to_duckdb.py (camada raw)
-      -> dbt Core + dbt-duckdb (staging -> star schema + 84 testes)
-      -> data/warehouse.duckdb (schema marts)
-      -> src/credit_scoring.py (scorecard 300-850 + regressão logística)
-      -> src/export_for_powerbi.py (Parquet e CSV)
-      -> Power BI Dashboard (3 páginas analíticas)
+```mermaid
+flowchart LR
+    A[Gerador Sintético Python<br/>50k Clientes · 3M+ Transações AOA] --> B[(data/raw/*.csv)]
+    B --> C[load_to_duckdb.py<br/>Camada Raw]
+    C --> D[dbt Core + dbt-duckdb<br/>Staging → Star Schema + 84 Testes]
+    D --> E[(warehouse.duckdb<br/>Schema marts)]
+    E --> F[credit_scoring.py<br/>Scorecard 300-850 + Regressão Logística]
+    F --> E
+    E --> G[export_for_powerbi.py<br/>Parquet & CSV]
+    G --> H[Power BI Dashboard<br/>3 Páginas Analíticas]
 
 ### Stack Tecnológica e Justificação
 
